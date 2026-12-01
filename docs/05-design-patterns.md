@@ -173,6 +173,29 @@ actual signal of judgment this repo is trying to demonstrate.
 - **Cost:** negligible — this is standard ASP.NET Core practice, not extra
   architecture.
 
+### Fluent API over data annotations (EF Core model configuration)
+
+- **Where:** every module's `DbContext.OnModelCreating` (starting with
+  `AccountsDbContext` in Phase 1) — table names, keys, foreign keys,
+  column types, and the enum-as-string conversion all live in the
+  `DbContext`, never as attributes on the entity classes themselves.
+- **Problem it solves here:** keeps domain entities (`Account`,
+  `AccountOwner`, and every entity after them) free of any
+  `Microsoft.EntityFrameworkCore` reference at all — a domain file stays
+  plain C#, with zero persistence concerns leaking in. Same "internals
+  stay invisible to the rest of the system" discipline as ADR-0002,
+  applied one level deeper: persistence stays invisible to the domain
+  model.
+- **Cost:** configuration lives one file away from the property it
+  describes — you have to open `AccountsDbContext.cs` to see that
+  `SsnLast4` is fixed-length, rather than seeing it annotated on the
+  property itself.
+- **Simpler alternative passed up:** data annotations (`[Required]`,
+  `[MaxLength(200)]`, etc.) directly on `Account.cs`/`AccountOwner.cs`.
+  Fewer files, configuration sits right next to the property — but every
+  entity class would then need to reference EF Core just to compile,
+  which is the exact thing this choice avoids.
+
 ## Patterns deliberately **not** used
 
 - **Full event sourcing (event store + replay/snapshotting).** The append
