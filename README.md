@@ -17,8 +17,8 @@ diagram, and demo walkthrough land in Phase 12 per
 docker compose up
 ```
 
-Brings up the API, a SQL Server container, and the Azure Service Bus
-emulator (with its own dependent SQL Server instance). No cloud account or
+Brings up the API, a SQL Server container, the Azure Service Bus
+emulator (with its own dependent SQL Server instance), and Seq for logs. No cloud account or
 `.env` file needed — `.env.example` documents the optional overrides.
 
 ```
@@ -28,6 +28,26 @@ curl http://localhost:8080/health
 Should return `200`. At this phase that only confirms the API process is
 up — it doesn't check the database or Service Bus yet (that lands in
 [Phase 9](docs/08-build-plan.md#phase-9--observability)).
+
+## API docs
+
+Swagger UI at **http://localhost:8080/swagger**, rendering the OpenAPI
+document at `/openapi/v1.json` (import that into Postman or Bruno if you
+prefer). Both are Development-only; `docker compose` runs as Development.
+No endpoints are listed yet — they appear as each module's controllers
+land. Why this setup: [ADR-0010](docs/adr/0010-openapi-generation-and-swagger-ui.md).
+
+## Logs
+
+Structured logs (Serilog) go to the console and to Seq at
+**http://localhost:5341**. Every response carries an `X-Correlation-ID`
+header; search Seq for `CorrelationId = '<that value>'` to see every log
+line from that request. Send your own `X-Correlation-ID` and it's echoed
+back. In Development (including `docker compose`), EF Core's SQL is
+logged too, once modules start talking to the database. Running outside
+Docker with `dotnet run` ships to the same Seq if it's up
+(`docker compose up seq`). Why Serilog + Seq:
+[ADR-0009](docs/adr/0009-logging-serilog-and-seq.md).
 
 ## Solution layout
 

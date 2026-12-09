@@ -33,6 +33,26 @@ CI from commit one.
 mirrors the module boundaries, and what `/health` will eventually check.
 **Leaves runnable:** `docker compose up` → `/health` returns `200`.
 
+## Logging baseline (inserted during Phase 1, before chunk 2)
+
+Added mid-Phase 1 per [ADR-0009](adr/0009-logging-serilog-and-seq.md):
+originally all logging sat in Phase 9, which meant building eight phases
+blind. Logging is a development tool, so its baseline belongs at the start.
+
+**Build:** Serilog behind `ILogger<T>`, config-driven sinks (console
+everywhere, Seq in Development and docker compose), per-request summary
+logging, correlation ID middleware (validate or generate `X-Correlation-ID`,
+logging scope, echo on response), EF Core SQL logging in Development, a
+`seq` container in `docker-compose.yml`. Tests prove the ID reaches the
+request log event.
+**Demonstrates:** structured logging as a day-one concern; provider-agnostic
+logging (modules never reference Serilog).
+**Explain afterward:** how a value set once in middleware appears on log
+lines written by code that never received it (logging scopes /
+`AsyncLocal` flow); why a client-supplied ID is validated.
+**Leaves runnable:** `docker compose up` → Seq at `http://localhost:5341`
+shows every request, searchable by `CorrelationId`.
+
 ## Phase 1 — Accounts module
 
 **Build:** `Account` domain model, EF Core migration, `POST /accounts`,
@@ -142,8 +162,10 @@ one run cycle; resolving it posts a correct adjusting entry.
 
 ## Phase 9 — Observability
 
-**Build:** Serilog structured logging with correlation-ID enrichment
-(NFR-15), OpenTelemetry tracing/metrics, the outbox-lag and case-aging
+**Build:** (the structured-logging baseline already landed in Phase 1 —
+see "Logging baseline" above) the Application Insights log sink for the
+cloud deployment, carrying the correlation ID across the outbox → consumer
+boundary and onto audit records (NFR-15), OpenTelemetry tracing/metrics, the outbox-lag and case-aging
 metrics (NFR-16), expanded `/health` (DB + Service Bus reachability, NFR-5).
 **Demonstrates:** end-to-end traceability of a multi-step operation.
 **Explain afterward:** how to trace one customer's complaint ("my transfer
