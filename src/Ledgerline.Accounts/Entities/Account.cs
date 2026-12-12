@@ -1,4 +1,4 @@
-namespace Ledgerline.Accounts;
+namespace Ledgerline.Accounts.Entities;
 
 public class Account
 {

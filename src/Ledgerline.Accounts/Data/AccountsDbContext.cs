@@ -1,6 +1,7 @@
+using Ledgerline.Accounts.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace Ledgerline.Accounts;
+namespace Ledgerline.Accounts.Data;
 
 public class AccountsDbContext(DbContextOptions<AccountsDbContext> options) : DbContext(options)
 {
@@ -29,10 +30,14 @@ public class AccountsDbContext(DbContextOptions<AccountsDbContext> options) : Db
             // directly in a query/audit without a lookup table.
             account.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);
 
+            // Restrict, not EF's default Cascade for a required relationship:
+            // deleting an owner must never silently delete their account.
+            // Bank records have to be kept, so the database refuses instead.
             account.HasOne(a => a.Owner)
                 .WithOne()
                 .HasForeignKey<Account>(a => a.AccountOwnerId)
-                .IsRequired();
+                .IsRequired()
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

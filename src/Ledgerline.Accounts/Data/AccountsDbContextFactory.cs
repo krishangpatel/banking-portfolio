@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
-namespace Ledgerline.Accounts;
+namespace Ledgerline.Accounts.Data;
 
 // Lets `dotnet ef migrations add` run directly against this project,
 // without needing to spin up the whole Api host just to read the model.

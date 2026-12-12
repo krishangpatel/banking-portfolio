@@ -20,6 +20,10 @@ docker compose up
 Brings up the API, a SQL Server container, the Azure Service Bus
 emulator (with its own dependent SQL Server instance), and Seq for logs. No cloud account or
 `.env` file needed — `.env.example` documents the optional overrides.
+The API waits until SQL Server is healthy, then applies EF Core migrations
+itself, so a fresh clone gets its tables with no extra step. This happens
+only in local Development; deployed environments migrate in CI/CD
+([ADR-0012](docs/adr/0012-migrations-at-startup-in-local-dev-only.md)).
 
 ```
 curl http://localhost:8080/health
@@ -28,6 +32,18 @@ curl http://localhost:8080/health
 Should return `200`. At this phase that only confirms the API process is
 up — it doesn't check the database or Service Bus yet (that lands in
 [Phase 9](docs/08-build-plan.md#phase-9--observability)).
+
+## Run the tests
+
+```
+dotnet test
+```
+
+Runs both test projects. The integration tests start their own throwaway
+SQL Server container, so Docker must be running; nothing else is shared
+with the `docker compose` stack. Without Docker, run
+`dotnet test tests/Ledgerline.Tests`. Why a real database rather than
+mocks: [ADR-0007](docs/adr/0007-testing-strategy.md).
 
 ## API docs
 
@@ -66,7 +82,20 @@ src/
   Ledgerline.Audit/
   Ledgerline.Infrastructure/   — shared cross-cutting code, no module logic
 tests/
-  Ledgerline.Tests/
+  Ledgerline.Tests/              — no database needed: unit tests, rejected requests
+  Ledgerline.Integration.Tests/  — real SQL Server via Testcontainers (needs Docker)
+```
+
+Inside a module, code is grouped by role. Folders are added when a module
+needs them; `Ledgerline.Accounts` is the first:
+
+```
+Ledgerline.Accounts/
+  Data/         — DbContext and EF Core migrations
+  Dtos/         — API request and response shapes
+  Entities/     — domain objects and their business rules
+  Services/     — operations the API calls
+  Validators/   — input validation rules
 ```
 
 Each module references `Infrastructure` only — never another module — so

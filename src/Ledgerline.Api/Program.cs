@@ -1,4 +1,11 @@
+using FluentValidation;
+using Ledgerline.Accounts.Data;
+using Ledgerline.Accounts.Dtos;
+using Ledgerline.Accounts.Services;
+using Ledgerline.Accounts.Validators;
+using Ledgerline.Api.Errors;
 using Ledgerline.Api.Logging;
+using Microsoft.EntityFrameworkCore;
 using Serilog;
 
 // Startup logger: logs anything that stops the app from starting or running.
@@ -29,12 +36,42 @@ try
     // metadata; Swagger UI below only renders it (ADR-0010).
     builder.Services.AddOpenApi();
 
+    // Every error response uses the standard ProblemDetails JSON (RFC 9457).
+    builder.Services.AddProblemDetails();
+    builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
+
+    builder.Services.AddSingleton(TimeProvider.System);
+
+    // Accounts module
+    // EnableRetryOnFailure retries SQL errors known to be transient (Azure
+    // SQL failovers, a local container still booting) with backoff.
+    builder.Services.AddDbContext<AccountsDbContext>(options => options.UseSqlServer(
+        builder.Configuration.GetConnectionString("Ledgerline"),
+        sql => sql
+            .MigrationsHistoryTable("__EFMigrationsHistory_Accounts")
+            .EnableRetryOnFailure()));
+    builder.Services.AddScoped<IValidator<OpenAccountRequest>, OpenAccountValidator>();
+    builder.Services.AddScoped<AccountService>();
+
     // Phase 0: no real dependency checks yet (DB/Service Bus wiring lands in
     // later phases). This just proves the process is up and serving requests;
     // Phase 9 adds real liveness checks here per NFR-5.
     builder.Services.AddHealthChecks();
 
     var app = builder.Build();
+
+    // Local runs only, so `docker compose up` works on a fresh clone. Outside
+    // Development, CI/CD applies migrations as its own step before deploying
+    // (Phase 13), so the running app never changes the schema. Opt-in, not
+    // automatic in Development, because the test hosts run as Development and
+    // have no SQL Server to migrate.
+    if (app.Environment.IsDevelopment()
+        && app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+    {
+        using var scope = app.Services.CreateScope();
+        var accountsDb = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
+        await accountsDb.Database.MigrateAsync();
+    }
 
     // Outermost, so the correlation ID scope is open for everything after it
     // — including the request-completed line that UseSerilogRequestLogging
@@ -44,6 +81,11 @@ try
     // defaults to — otherwise parallel test hosts write into each other's sinks.
     app.UseSerilogRequestLogging(options =>
         options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
+    // Inside the two above: the exception is logged with its correlation ID,
+    // and the request log line records the 400/500 that was actually sent.
+    // Exceptions that no IExceptionHandler takes become a logged 500 whose
+    // body says only that an error occurred.
+    app.UseExceptionHandler();
 
     // Development only: the API surface isn't advertised in a deployed
     // environment. docker compose runs as Development, so a reviewer still

@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Ledgerline.Accounts.Migrations
+namespace Ledgerline.Accounts.Data.Migrations
 {
     /// <inheritdoc />
     public partial class InitialCreate : Migration

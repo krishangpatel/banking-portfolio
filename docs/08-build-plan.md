@@ -137,13 +137,14 @@ outcomes.
 
 ## Phase 7 — Audit trail
 
-**Build:** `Audit` module, a MediatR pipeline behavior that records every
-state-changing command to `AuditLog` (append-only, FR-7). Tests asserting
+**Build:** `Audit` module; each service method that changes state records it
+to `AuditLog` (append-only, FR-7). Tests asserting
 one audit record per action, correctly attributed.
-**Demonstrates:** cross-cutting audit as infrastructure, not per-handler
-boilerplate.
-**Explain afterward:** why audit is a pipeline behavior rather than a call
-in every handler ([05-design-patterns.md — Mediator](05-design-patterns.md)).
+**Demonstrates:** a compliance requirement enforced by tests that cover
+every action type.
+**Explain afterward:** why audit is an explicit call rather than a pipeline
+behavior, and what catches a forgotten one
+([ADR-0011](adr/0011-plain-services-over-mediatr.md)).
 **Leaves runnable:** every action taken in Phases 1-6 now produces a
 correctly-attributed audit record.
 

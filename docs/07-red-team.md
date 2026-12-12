@@ -19,7 +19,7 @@ An architecture fitness test in CI (`tests/Ledgerline.Architecture.Tests/`,
 [06-component-inventory.md §2.5](06-component-inventory.md)), not just
 convention. It statically asserts no module's code references another
 module's internal namespace or touches another module's tables directly —
-cross-module interaction has to go through the mediator. A build that
+cross-module interaction has to go through a module's public service interface. A build that
 violates the boundary fails CI, the same way a compile error would. This
 is weaker than physically separate databases per service (which is the
 real, harder guarantee), and that trade-off is explicit and intentional —

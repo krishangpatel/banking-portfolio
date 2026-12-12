@@ -60,9 +60,13 @@ these tests would produce tests that pass for the wrong reason.
 
 ## Consequences
 
-- CI requires Docker-in-Docker (or an equivalent) to run Testcontainers —
-  a real but standard requirement for GitHub Actions runners, not an
-  exotic one.
+- CI needs a Docker daemon to run Testcontainers. GitHub-hosted Ubuntu
+  runners have one preinstalled, so no Docker-in-Docker setup is needed.
+- The integration tests live in their own project,
+  `tests/Ledgerline.Integration.Tests/`, so the rest of the suite still
+  runs on a machine without Docker. One SQL Server container is shared by
+  the whole run (an xUnit collection fixture); tests don't share rows,
+  because each creates its own data with new IDs.
 - The test suite is slower than a pure-mock suite would be, but still
   fits NFR-18's 5-minute budget, verified directly rather than assumed.
 - This is a deliberate, defensible answer to "why real SQL Server instead

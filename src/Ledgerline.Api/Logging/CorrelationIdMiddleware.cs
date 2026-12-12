@@ -19,7 +19,14 @@ public sealed partial class CorrelationIdMiddleware(RequestDelegate next, ILogge
         var correlationId = ResolveCorrelationId(context.Request.Headers[HeaderName].ToString());
 
         context.TraceIdentifier = correlationId;
-        context.Response.Headers[HeaderName] = correlationId;
+        // Added as the response starts, not now: the exception handler clears
+        // all headers before writing an error, and a 500 is exactly the
+        // response a caller needs the ID for.
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers[HeaderName] = correlationId;
+            return Task.CompletedTask;
+        });
 
         // Provider-agnostic: modules depend on ILogger<T>, not Serilog. Serilog
         // (with Enrich.FromLogContext) turns scope entries into log properties.

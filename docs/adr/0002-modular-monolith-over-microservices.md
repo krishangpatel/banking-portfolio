@@ -18,7 +18,10 @@ internal module boundaries.
 
 **One deployable** (a modular monolith): a single ASP.NET Core process
 containing all modules, each owning its own tables, communicating only
-through an in-process mediator, backed by one SQL Server database. Module
+through in-process calls to each other's public service interfaces
+(originally a mediator; changed by
+[ADR-0011](0011-plain-services-over-mediatr.md)), backed by one SQL Server
+database. Module
 boundaries are enforced by an architecture fitness test in CI, not just
 convention.
 
