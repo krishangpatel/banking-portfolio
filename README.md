@@ -6,7 +6,7 @@ engineering depth and systems design judgment. Full design docs — vision,
 requirements, architecture diagrams, ADRs, the build plan — live in
 [`docs/`](docs/).
 
-**Status:** Phase 0 of 15 (solution skeleton & CI baseline) — in progress.
+**Status:** Phase 1 of 15 (Accounts module) — in progress.
 This README will grow with each phase; the full quickstart, architecture
 diagram, and demo walkthrough land in Phase 12 per
 [docs/08-build-plan.md](docs/08-build-plan.md).
@@ -50,8 +50,9 @@ mocks: [ADR-0007](docs/adr/0007-testing-strategy.md).
 Swagger UI at **http://localhost:8080/swagger**, rendering the OpenAPI
 document at `/openapi/v1.json` (import that into Postman or Bruno if you
 prefer). Both are Development-only; `docker compose` runs as Development.
-No endpoints are listed yet — they appear as each module's controllers
-land. Why this setup: [ADR-0010](docs/adr/0010-openapi-generation-and-swagger-ui.md).
+Endpoints so far: `POST /accounts` (open an account) and
+`GET /accounts/{id}`. Sample requests for both are in
+[`src/Ledgerline.Api/Ledgerline.Api.http`](src/Ledgerline.Api/Ledgerline.Api.http). Why this setup: [ADR-0010](docs/adr/0010-openapi-generation-and-swagger-ui.md).
 
 ## Logs
 

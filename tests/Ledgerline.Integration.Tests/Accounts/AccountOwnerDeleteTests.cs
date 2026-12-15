@@ -24,7 +24,7 @@ public sealed class AccountOwnerDeleteTests(SqlServerApiFactory factory)
             ssnLast4 = "4321",
             initialDeposit = 25m
         });
-        var opened = await response.Content.ReadFromJsonAsync<OpenAccountResponse>();
+        var opened = await response.Content.ReadFromJsonAsync<AccountResponse>();
 
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();

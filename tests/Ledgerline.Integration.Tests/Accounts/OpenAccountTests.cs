@@ -27,9 +27,10 @@ public sealed class OpenAccountTests(SqlServerApiFactory factory)
         });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<OpenAccountResponse>();
+        var body = await response.Content.ReadFromJsonAsync<AccountResponse>();
         Assert.Equal("PendingVerification", body!.Status);
-        Assert.Equal($"/accounts/{body.Id}", response.Headers.Location?.ToString());
+        // CreatedAtAction writes a full URL (http://host/accounts/...): check the path.
+        Assert.Equal($"/accounts/{body.Id}", response.Headers.Location?.AbsolutePath);
 
         // Read back through a fresh DbContext, so this checks what SQL Server
         // stored, not what EF Core still had in memory.
