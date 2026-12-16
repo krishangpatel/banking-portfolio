@@ -1,6 +1,21 @@
-@Ledgerline.Api_HostAddress = http://localhost:5146
+# Sample requests for the VS Code REST Client / Visual Studio .http runner.
+# Port 5146 is `dotnet run`; use http://localhost:8080 under docker compose.
+@host = http://localhost:5146
 
-GET {{Ledgerline.Api_HostAddress}}/weatherforecast/
+### Open an account
+# @name open
+POST {{host}}/accounts
+Content-Type: application/json
+
+{
+  "fullName": "Ada Lovelace",
+  "dateOfBirth": "1990-05-01",
+  "ssnLast4": "1234",
+  "initialDeposit": 100.50
+}
+
+### Get the account just opened
+# PendingVerification at first; run again after about 5 seconds. In the
+# request above, ssnLast4 0000 gets Rejected and 9999 stays pending.
+GET {{host}}/accounts/{{open.response.body.$.id}}
 Accept: application/json
-
-###

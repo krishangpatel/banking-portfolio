@@ -10,10 +10,15 @@ integration tests.
 
 - **FR-1.1** (MVP) — A new customer can open an account by submitting
   name, date of birth, SSN-last-4 (simulated), and an initial deposit
-  amount ≥ $0.
+  amount ≥ $0. The customer must be at least 18 years old, because every
+  account has a single owner (FR-1.3) and so no adult co-owner.
   *Acceptance:* `POST /accounts` with valid payload returns `201` with an
   account in `PendingVerification` status; invalid payload (missing DOB,
-  negative deposit) returns `400` with field-level errors.
+  under 18, negative deposit) returns `400` with field-level errors.
+  *Known gap:* the age check uses today's date in UTC, which is 4–5 hours
+  ahead of US Eastern. On the evening before their 18th birthday, a
+  customer in New Jersey is accepted a few hours early. Planned fix: use
+  the bank's date (`America/New_York`) instead.
 - **FR-1.2** (MVP) — Account opening runs a simulated CIP (Customer
   Identification Program) check before the account becomes usable.
   *Acceptance:* accounts start `PendingVerification`; a simulated identity

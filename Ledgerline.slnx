@@ -10,6 +10,7 @@
     <Project Path="src/Ledgerline.Transfers/Ledgerline.Transfers.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Ledgerline.Integration.Tests/Ledgerline.Integration.Tests.csproj" />
     <Project Path="tests/Ledgerline.Tests/Ledgerline.Tests.csproj" />
   </Folder>
 </Solution>

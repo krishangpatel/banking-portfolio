@@ -21,4 +21,6 @@ WORKDIR /app
 COPY --from=build /app .
 
 EXPOSE 8080
+# The image's built-in non-root user; the container runs as root otherwise.
+USER $APP_UID
 ENTRYPOINT ["dotnet", "Ledgerline.Api.dll"]

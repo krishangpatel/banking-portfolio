@@ -1,5 +1,7 @@
 name: ledgerline
 
+# Published ports are bound to 127.0.0.1, so only this machine can reach
+# them: the stack uses a known dev SQL password and Seq runs without auth.
 services:
   api:
     build:
@@ -7,12 +9,48 @@ services:
       dockerfile: src/Ledgerline.Api/Dockerfile
     container_name: ledgerline-api
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       ASPNETCORE_URLS: http://+:8080
+      # Compose is the local demo environment: Development turns on the
+      # OpenAPI document and Swagger UI at http://localhost:8080/swagger.
+      ASPNETCORE_ENVIRONMENT: Development
+      # Repoints the Seq sink (WriteTo[1], from appsettings.Development.json)
+      # from http://localhost:5341 to http://seq. Inside this container,
+      # localhost is the API itself, so it reaches Seq by service name on
+      # Seq's internal port 80, not the host-mapped 5341. Name is repeated
+      # so this file reads on its own.
+      Serilog__WriteTo__1__Name: Seq
+      Serilog__WriteTo__1__Args__serverUrl: http://seq
+      # Same reason: inside this container, SQL Server is "sqlserver".
+      ConnectionStrings__Ledgerline: Server=sqlserver,1433;Database=Ledgerline;User Id=sa;Password=${MSSQL_SA_PASSWORD:-Ledger_Dev2026!};TrustServerCertificate=True;
+      # Applies EF Core migrations at startup so a fresh clone gets its
+      # tables. Development-only; see Program.cs.
+      Database__MigrateOnStartup: "true"
     depends_on:
-      - sqlserver
-      - servicebus-emulator
+      # Waits for SQL Server to answer queries, not just for its container
+      # to start: migrations run at startup and can't retry a server that
+      # isn't reachable yet.
+      sqlserver:
+        condition: service_healthy
+      servicebus-emulator:
+        condition: service_started
+      seq:
+        condition: service_started
+
+  # Local log viewer, per ADR-0009. UI at http://localhost:5341. Auth is off
+  # because this is a single-developer local tool holding only local logs;
+  # the cloud deployment uses Application Insights instead.
+  seq:
+    image: datalust/seq:latest
+    container_name: ledgerline-seq
+    environment:
+      ACCEPT_EULA: Y
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
+    ports:
+      - "127.0.0.1:5341:80"
+    volumes:
+      - seq-data:/data
 
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -21,9 +59,15 @@ services:
       ACCEPT_EULA: ${ACCEPT_EULA:-Y}
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-Ledger_Dev2026!}
     ports:
-      - "1433:1433"
+      - "127.0.0.1:1433:1433"
     volumes:
       - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
   # Azure Service Bus emulator, per ADR-0004: same messaging technology
   # locally and in the cloud. The emulator needs its own dedicated SQL
@@ -38,8 +82,8 @@ services:
     volumes:
       - ./infra/servicebus-emulator/Config.json:/ServiceBus_Emulator/ConfigFiles/Config.json
     ports:
-      - "5672:5672"
-      - "5300:5300"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:5300:5300"
     environment:
       SQL_SERVER: sb-mssql
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-Ledger_Dev2026!}
@@ -68,3 +112,4 @@ networks:
 
 volumes:
   sqlserver-data:
+  seq-data:

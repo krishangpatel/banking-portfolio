@@ -124,30 +124,27 @@ actual signal of judgment this repo is trying to demonstrate.
   requirement that each rule be independently testable and it's the first
   thing that becomes unmaintainable as more rules are added.
 
-### Mediator (MediatR) for in-process module decoupling
+### Plain service classes with explicit validation
 
-- **Where:** every cross-module call in [04-architecture.md §3](04-architecture.md#3-components-inside-the-api-c4-level-3)
-  goes through an in-process command/query object rather than a direct
-  reference between module service classes.
-- **Problem it solves here:** keeps the module boundary real (a module
-  depends on a command's *shape*, not on another module's concrete
-  classes) and gives a single place to hang cross-cutting behavior
-  (validation, logging, the audit-event pipeline) as pipeline behaviors.
-- **Cost:** a layer of indirection that makes "find where this is handled"
-  one hop further than a direct method call — mitigated by consistent
-  naming (`{Verb}{Noun}Command`/`Handler` colocated).
-- **Simpler alternative passed up:** direct references between module
-  service interfaces (e.g. `Transfers` module holds an `ILedgerService`).
-  This is genuinely simpler and was seriously considered; MediatR wins
-  narrowly because the audit-log requirement (FR-7.1: *every* state
-  change produces an audit record) is much cleaner as a pipeline behavior
-  than as a call scattered through every handler by hand.
+- **Where:** one service per module, called directly by its controller,
+  starting with `AccountService` (`POST /accounts` in Phase 1). A module
+  that needs another module calls that module's public service interface.
+- **Problem it solves here:** keeps HTTP concerns in the controller and
+  business rules in the module, with a call path you can follow by
+  clicking "Go to Definition".
+- **Cost:** nothing runs automatically. Each method must call its own
+  validator and write its own audit record, and a service can grow too
+  large. Tests catch a forgotten call; nothing prevents it.
+- **Heavier alternative passed up:** MediatR, with one handler per
+  operation and pipeline behaviors for validation and audit.
+- **Full write-up:** [ADR-0011](adr/0011-plain-services-over-mediatr.md).
 
 ### Resilience: retry + circuit breaker (Polly)
 
 - **Where:** calls to the simulated Identity Verification Provider and
   External Statement Feed, and Service Bus publish calls from the outbox
-  relay.
+  relay. The identity check uses retry and a timeout but no breaker
+  ([ADR-0013](adr/0013-identity-check-in-a-background-worker.md)).
 - **Problem it solves here:** these are the system's actual "unreliable
   network call" surfaces; without retry+breaker, a transient blip in a
   simulated external dependency would fail account-opening or delay
@@ -173,7 +170,34 @@ actual signal of judgment this repo is trying to demonstrate.
 - **Cost:** negligible — this is standard ASP.NET Core practice, not extra
   architecture.
 
+### Fluent API over data annotations (EF Core model configuration)
+
+- **Where:** every module's `DbContext.OnModelCreating` (starting with
+  `AccountsDbContext` in Phase 1) — table names, keys, foreign keys,
+  column types, and the enum-as-string conversion all live in the
+  `DbContext`, never as attributes on the entity classes themselves.
+- **Problem it solves here:** keeps domain entities (`Account`,
+  `AccountOwner`, and every entity after them) free of any
+  `Microsoft.EntityFrameworkCore` reference at all — a domain file stays
+  plain C#, with zero persistence concerns leaking in. Same "internals
+  stay invisible to the rest of the system" discipline as ADR-0002,
+  applied one level deeper: persistence stays invisible to the domain
+  model.
+- **Cost:** configuration lives one file away from the property it
+  describes — you have to open `AccountsDbContext.cs` to see that
+  `SsnLast4` is fixed-length, rather than seeing it annotated on the
+  property itself.
+- **Simpler alternative passed up:** data annotations (`[Required]`,
+  `[MaxLength(200)]`, etc.) directly on `Account.cs`/`AccountOwner.cs`.
+  Fewer files, configuration sits right next to the property — but every
+  entity class would then need to reference EF Core just to compile,
+  which is the exact thing this choice avoids.
+
 ## Patterns deliberately **not** used
+
+- **Mediator (MediatR).** In the original design, dropped in Phase 1 in
+  favor of plain services. See
+  [ADR-0011](adr/0011-plain-services-over-mediatr.md).
 
 - **Full event sourcing (event store + replay/snapshotting).** The append
   -only-journal-plus-projection pattern above gets the auditability benefit
@@ -202,8 +226,8 @@ actual signal of judgment this repo is trying to demonstrate.
   payments system, which is why the industry moved away from it — this
   design doesn't reintroduce it.
 - **Full CQRS with a physically separate read database.** The system uses
-  command/query *segregation* at the code level (via MediatR) but reads
-  and writes hit the same database. A physically separate, eventually-
+  separate tables for writes (the journal) and balance reads (the
+  projection), but both hit the same database. A physically separate, eventually-
   consistent read store is documented as the scaling next-step (see
   [04-architecture.md §7](04-architecture.md#7-scaling-story)) but isn't
   built, because there's no read load at demo scale that would justify the

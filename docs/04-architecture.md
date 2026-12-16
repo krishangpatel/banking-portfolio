@@ -84,7 +84,7 @@ graph TB
     subgraph API["ASP.NET Core Web API"]
         direction TB
         AuthN["AuthN/AuthZ middleware<br/>(JWT + role policies)"]
-        Mediator["In-process mediator<br/>(MediatR)"]
+        Controllers["Controllers<br/>(HTTP in/out)"]
 
         subgraph Modules["Modules (bounded, own their tables)"]
             Accounts["Accounts module"]
@@ -98,12 +98,12 @@ graph TB
         Outbox[("Outbox table<br/>(written in the same<br/>DB transaction)")]
     end
 
-    AuthN --> Mediator
-    Mediator --> Accounts
-    Mediator --> Ledger
-    Mediator --> Transfers
-    Mediator --> Fraud
-    Mediator --> CaseMgmt
+    AuthN --> Controllers
+    Controllers --> Accounts
+    Controllers --> Ledger
+    Controllers --> Transfers
+    Controllers --> Fraud
+    Controllers --> CaseMgmt
     Transfers -->|"in-process call,<br/>never a cross-module<br/>SQL join"| Ledger
     Transfers -->|"in-process call"| Fraud
     Fraud -->|"in-process call"| CaseMgmt
@@ -116,9 +116,10 @@ graph TB
 ```
 
 **Module boundary rule:** a module may only read/write its own tables
-directly. Cross-module interaction happens through an in-process mediator
-call (a command/query object), never a raw SQL join across module-owned
-tables. This is the one discipline that keeps "modular monolith" from
+directly. Cross-module interaction happens through a direct call to the
+other module's public service interface
+([ADR-0011](adr/0011-plain-services-over-mediatr.md)), never a raw SQL
+join across module-owned tables. This is the one discipline that keeps "modular monolith" from
 quietly becoming "one big tangled monolith" — and it's exactly the
 discipline that makes a future extraction into real services (if ever
 warranted) mechanical rather than a rewrite.
