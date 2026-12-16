@@ -54,6 +54,21 @@ Endpoints so far: `POST /accounts` (open an account) and
 `GET /accounts/{id}`. Sample requests for both are in
 [`src/Ledgerline.Api/Ledgerline.Api.http`](src/Ledgerline.Api/Ledgerline.Api.http). Why this setup: [ADR-0010](docs/adr/0010-openapi-generation-and-swagger-ui.md).
 
+### Try the identity check
+
+A new account starts as `PendingVerification`. Within about 5 seconds a
+background worker runs a simulated identity check, and `GET /accounts/{id}`
+shows the result. The last 4 SSN digits pick the outcome:
+
+| `ssnLast4` | Outcome |
+|---|---|
+| `0000` | `Rejected` |
+| `9999` | Provider unavailable: stays `PendingVerification` and is retried |
+| anything else | `Active` |
+
+Why a background worker:
+[ADR-0013](docs/adr/0013-identity-check-in-a-background-worker.md).
+
 ## Logs
 
 Structured logs (Serilog) go to the console and to Seq at
@@ -97,6 +112,7 @@ Ledgerline.Accounts/
   Entities/     — domain objects and their business rules
   Services/     — operations the API calls
   Validators/   — input validation rules
+  Verification/ — identity check: provider, retries, background worker
 ```
 
 Each module references `Infrastructure` only — never another module — so

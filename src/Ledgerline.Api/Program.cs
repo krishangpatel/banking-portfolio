@@ -3,6 +3,7 @@ using Ledgerline.Accounts.Data;
 using Ledgerline.Accounts.Dtos;
 using Ledgerline.Accounts.Services;
 using Ledgerline.Accounts.Validators;
+using Ledgerline.Accounts.Verification;
 using Ledgerline.Api.Errors;
 using Ledgerline.Api.Logging;
 using Microsoft.EntityFrameworkCore;
@@ -52,6 +53,15 @@ try
             .EnableRetryOnFailure()));
     builder.Services.AddScoped<IValidator<OpenAccountRequest>, OpenAccountValidator>();
     builder.Services.AddScoped<AccountService>();
+
+    // Identity check, run in the background after an account is opened (ADR-0013)
+    builder.Services.AddOptions<AccountVerificationOptions>()
+        .BindConfiguration(AccountVerificationOptions.SectionName)
+        .Validate(o => o.PollInterval > TimeSpan.Zero, "AccountVerification:PollInterval must be positive.")
+        .ValidateOnStart();
+    builder.Services.AddSingleton<IIdentityVerificationProvider, SimulatedIdentityVerificationProvider>();
+    builder.Services.AddScoped<AccountVerificationService>();
+    builder.Services.AddHostedService<AccountVerificationWorker>();
 
     // Phase 0: no real dependency checks yet (DB/Service Bus wiring lands in
     // later phases). This just proves the process is up and serving requests;

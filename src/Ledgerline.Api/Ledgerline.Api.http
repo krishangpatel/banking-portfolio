@@ -15,5 +15,7 @@ Content-Type: application/json
 }
 
 ### Get the account just opened
+# PendingVerification at first; run again after about 5 seconds. In the
+# request above, ssnLast4 0000 gets Rejected and 9999 stays pending.
 GET {{host}}/accounts/{{open.response.body.$.id}}
 Accept: application/json

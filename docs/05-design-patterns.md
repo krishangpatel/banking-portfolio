@@ -143,7 +143,8 @@ actual signal of judgment this repo is trying to demonstrate.
 
 - **Where:** calls to the simulated Identity Verification Provider and
   External Statement Feed, and Service Bus publish calls from the outbox
-  relay.
+  relay. The identity check uses retry and a timeout but no breaker
+  ([ADR-0013](adr/0013-identity-check-in-a-background-worker.md)).
 - **Problem it solves here:** these are the system's actual "unreliable
   network call" surfaces; without retry+breaker, a transient blip in a
   simulated external dependency would fail account-opening or delay

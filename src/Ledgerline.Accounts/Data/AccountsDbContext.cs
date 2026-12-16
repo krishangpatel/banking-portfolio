@@ -28,7 +28,14 @@ public class AccountsDbContext(DbContextOptions<AccountsDbContext> options) : Db
 
             // Stored as text, not an int, so the column is readable
             // directly in a query/audit without a lookup table.
-            account.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);
+            //
+            // Concurrency token: an UPDATE also checks the status is still the
+            // one that was read, so two verification workers can't overwrite
+            // each other's answer. The loser gets DbUpdateConcurrencyException.
+            account.Property(a => a.Status)
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsConcurrencyToken();
 
             // Restrict, not EF's default Cascade for a required relationship:
             // deleting an owner must never silently delete their account.

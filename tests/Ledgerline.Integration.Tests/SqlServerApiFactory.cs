@@ -23,6 +23,10 @@ public sealed class SqlServerApiFactory : WebApplicationFactory<Program>, IAsync
         // does under docker compose (ADR-0012). Every run therefore also
         // checks that the migrations apply cleanly to a real SQL Server.
         builder.UseSetting("Database:MigrateOnStartup", "true");
+
+        // In effect off, so an account's status changes only when a test
+        // makes it. The worker has its own test.
+        builder.UseSetting("AccountVerification:PollInterval", "1.00:00:00");
     }
 
     public new async Task DisposeAsync()

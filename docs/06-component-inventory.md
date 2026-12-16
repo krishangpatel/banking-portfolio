@@ -78,7 +78,7 @@ inventory in §2; nothing here is repeated verbatim there.
 
 | Item | Why this domain needs it | How it's realized | Where in repo | Interview questions it preps | Tier |
 |---|---|---|---|---|---|
-| Simulated CIP/KYC gate at account opening | BSA requires identity verification before an account is usable | Account starts `PendingVerification`; simulated provider call transitions it | `src/Ledgerline.Accounts/` | "How would a real KYC vendor plug into this?" | **Core** |
+| Simulated CIP/KYC gate at account opening | BSA requires identity verification before an account is usable | Account starts `PendingVerification`; a background worker calls the simulated provider and transitions it ([ADR-0013](adr/0013-identity-check-in-a-background-worker.md)) | `src/Ledgerline.Accounts/Verification/` | "How would a real KYC vendor plug into this?" | **Core** |
 | Rules-based transaction monitoring | Regulators require documented, inspectable monitoring logic (not an opaque score) | `IFraudRule` strategy implementations, each independently testable | `src/Ledgerline.Fraud/Rules/` | "Why rules instead of an ML score? What are the limits of that?" | **Core** |
 | Compliance case queue + resolution workflow | Segregation of duties — a flagged transfer needs a second, differently-privileged party to decide | `ComplianceOfficer`-only case endpoints; resolve→saga compensation | `src/Ledgerline.Compliance/` | "Who can clear a flagged transfer, and why not the customer?" | **Core** |
 | SAR-style case export | Real compliance officers file structured reports on resolved cases | CSV export with the fields a SAR narrative needs | `src/Ledgerline.Compliance/Export/` | "What would a real regulatory filing need beyond this CSV?" | **Demonstrated** |
