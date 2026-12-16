@@ -15,6 +15,10 @@ integration tests.
   *Acceptance:* `POST /accounts` with valid payload returns `201` with an
   account in `PendingVerification` status; invalid payload (missing DOB,
   under 18, negative deposit) returns `400` with field-level errors.
+  *Known gap:* the age check uses today's date in UTC, which is 4–5 hours
+  ahead of US Eastern. On the evening before their 18th birthday, a
+  customer in New Jersey is accepted a few hours early. Planned fix: use
+  the bank's date (`America/New_York`) instead.
 - **FR-1.2** (MVP) — Account opening runs a simulated CIP (Customer
   Identification Program) check before the account becomes usable.
   *Acceptance:* accounts start `PendingVerification`; a simulated identity
